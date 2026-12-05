@@ -1,0 +1,29 @@
+{
+  "name": "foodbridge-nigeria",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:api": "npm run start:dev --workspace @foodbridge/api",
+    "dev:web": "npm run dev --workspace @foodbridge/web",
+    "build": "npm run build --workspace @foodbridge/api && npm run build --workspace @foodbridge/web",
+    "db:generate": "npm run db:generate --workspace @foodbridge/api",
+    "db:migrate": "npm run db:migrate --workspace @foodbridge/api",
+    "db:seed": "npm run db:seed --workspace @foodbridge/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "prisma@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "bcrypt@5.1.1": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.25.12": true
+  }
+}

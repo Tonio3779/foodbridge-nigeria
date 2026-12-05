@@ -1,0 +1,222 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  ADMIN
+  DONOR
+  NGO
+  VOLUNTEER
+}
+enum OrganizationType {
+  DONOR
+  NGO
+  FOOD_BANK
+}
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  SUSPENDED
+}
+enum DonationCategory {
+  GRAINS
+  PRODUCE
+  DAIRY
+  BAKERY
+  CANNED_MEALS
+  COOKED_MEALS
+  PROTEIN
+  OTHER
+}
+enum DonationStatus {
+  AVAILABLE
+  PARTIALLY_RESERVED
+  FULLY_RESERVED
+  WITHDRAWN
+  EXPIRED
+  COMPLETED
+}
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+  FULFILLED
+}
+enum CollectionStatus {
+  SCHEDULED
+  ASSIGNED
+  PICKED_UP
+  DELIVERED
+  COMPLETED
+  CANCELLED
+}
+enum AssignmentStatus {
+  ASSIGNED
+  ACCEPTED
+  PICKED_UP
+  DELIVERED
+  CANCELLED
+}
+
+model User {
+  id             String                @id @default(uuid()) @db.Uuid
+  fullName       String
+  email          String                @unique
+  passwordHash   String
+  phone          String?
+  role           Role                  @default(NGO)
+  isActive       Boolean               @default(true)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  memberships   OrganizationMember[]
+  notifications Notification[]
+  assignments   VolunteerAssignment[]
+  auditEvents   AuditLog[]             @relation("ActorAuditEvents")
+}
+
+model Organization {
+  id                 String               @id @default(uuid()) @db.Uuid
+  name               String
+  type               OrganizationType
+  email              String?
+  phone              String?
+  address            String
+  city               String
+  state              String               @default("Anambra")
+  registrationNumber String?
+  verificationStatus VerificationStatus   @default(PENDING)
+  verificationNotes  String?
+  documentUrl        String?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  members            OrganizationMember[]
+  donations          FoodDonation[]       @relation("DonorOrganization")
+  requests           DonationRequest[]    @relation("NGORequests")
+  @@index([type, verificationStatus])
+  @@index([state, city])
+}
+
+model OrganizationMember {
+  id             String       @id @default(uuid()) @db.Uuid
+  userId         String       @db.Uuid
+  organizationId String       @db.Uuid
+  isPrimary      Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  @@unique([userId, organizationId])
+  @@index([organizationId])
+}
+
+model FoodDonation {
+  id                    String           @id @default(uuid()) @db.Uuid
+  donorOrganizationId   String           @db.Uuid
+  title                 String
+  description           String
+  category              DonationCategory
+  quantity              Decimal          @db.Decimal(12, 2)
+  availableQuantity     Decimal          @db.Decimal(12, 2)
+  unit                  String
+  storageRequirements   String?
+  packagingDetails      String?
+  preparedAt            DateTime?
+  expiryDate            DateTime?
+  collectionDeadline    DateTime
+  pickupAddress         String
+  city                  String
+  state                 String           @default("Anambra")
+  status                DonationStatus   @default(AVAILABLE)
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+  donorOrganization     Organization     @relation("DonorOrganization", fields: [donorOrganizationId], references: [id])
+  requests              DonationRequest[]
+  @@index([status, category, state, city])
+  @@index([collectionDeadline])
+}
+
+model DonationRequest {
+  id                 String        @id @default(uuid()) @db.Uuid
+  donationId         String        @db.Uuid
+  ngoOrganizationId  String        @db.Uuid
+  requestedQuantity  Decimal       @db.Decimal(12, 2)
+  message            String?
+  status             RequestStatus @default(PENDING)
+  decisionNote       String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  donation           FoodDonation  @relation(fields: [donationId], references: [id])
+  ngoOrganization    Organization  @relation("NGORequests", fields: [ngoOrganizationId], references: [id])
+  collection         Collection?
+  @@index([donationId, status])
+  @@index([ngoOrganizationId, status])
+}
+
+model Collection {
+  id           String                 @id @default(uuid()) @db.Uuid
+  requestId    String                 @unique @db.Uuid
+  scheduledAt  DateTime?
+  pickupNotes  String?
+  status       CollectionStatus       @default(SCHEDULED)
+  completedAt  DateTime?
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+  request      DonationRequest        @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  assignments  VolunteerAssignment[]
+  impact       ImpactRecord?
+}
+
+model VolunteerAssignment {
+  id           String           @id @default(uuid()) @db.Uuid
+  collectionId String           @db.Uuid
+  volunteerId  String           @db.Uuid
+  status       AssignmentStatus @default(ASSIGNED)
+  notes        String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  collection   Collection       @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  volunteer    User             @relation(fields: [volunteerId], references: [id])
+  @@unique([collectionId, volunteerId])
+}
+
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, isRead, createdAt])
+}
+
+model ImpactRecord {
+  id                    String     @id @default(uuid()) @db.Uuid
+  collectionId          String     @unique @db.Uuid
+  quantityRedistributed Decimal    @db.Decimal(12, 2)
+  unit                  String
+  estimatedBeneficiaries Int       @default(0)
+  measurementNote       String?
+  verified              Boolean    @default(false)
+  createdAt             DateTime   @default(now())
+  collection            Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation("ActorAuditEvents", fields: [actorId], references: [id], onDelete: SetNull)
+  @@index([entityType, entityId, createdAt])
+}
