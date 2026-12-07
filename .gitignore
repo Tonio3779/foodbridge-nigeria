@@ -10,3 +10,7 @@ coverage
 # Environment files and secrets
 **/.env.*
 !**/.env.example
+
+# Generated files and local backups
+*.tsbuildinfo
+*.backup

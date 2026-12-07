@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { IsEnum, IsOptional, IsString, IsUUID } from 'class-validator';
-import { CollectionStatus } from '@prisma/client';
+import { CollectionStatus, Role } from '@prisma/client';
 import { CollectionsService } from './collections.service';
 import { AuthUser, CurrentUser, JwtAuthGuard, Roles, RolesGuard } from '../common/auth';
 
@@ -26,6 +26,13 @@ export class CollectionsController {
   @Patch(':id/status')
   update(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() dto: UpdateCollectionDto) {
     return this.service.updateStatus(u.sub, u.role as any, id, dto.status, dto.notes);
+  }
+
+  @Patch(':id/reset-pickup')
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  resetPickup(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    return this.service.resetAccidentalPickup(u.role as Role, id);
   }
 
   @Post(':id/assign')

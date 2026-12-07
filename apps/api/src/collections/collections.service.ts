@@ -1,4 +1,3 @@
-
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { CollectionStatus, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -134,6 +133,25 @@ export class CollectionsService {
     });
   }
 
+  async resetAccidentalPickup(role: Role, id: string) {
+    if (role !== Role.ADMIN) {
+      throw new ForbiddenException('Only administrators can correct an accidental pickup status');
+    }
+
+    const collection = await this.prisma.collection.findUnique({ where: { id } });
+    if (!collection) throw new NotFoundException('Collection not found');
+
+    if (collection.status !== CollectionStatus.PICKED_UP) {
+      throw new BadRequestException('Only a collection marked PICKED_UP can be reset to ASSIGNED');
+    }
+
+    // Keep the existing volunteer assignment and all collection details unchanged.
+    return this.prisma.collection.update({
+      where: { id },
+      data: { status: CollectionStatus.ASSIGNED },
+    });
+  }
+
   async assign(userId: string, role: Role, collectionId: string, volunteerId: string) {
     if (role !== Role.ADMIN && role !== Role.DONOR) {
       throw new ForbiddenException('Only administrators or donors can assign volunteers');
@@ -164,7 +182,6 @@ export class CollectionsService {
       throw new ForbiddenException('You cannot manage this collection');
     }
 
-    // Corrected TypeScript enum comparison
     if (
       collection.status !== CollectionStatus.SCHEDULED &&
       collection.status !== CollectionStatus.ASSIGNED
