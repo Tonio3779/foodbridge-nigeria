@@ -1,191 +1,163 @@
 # FoodBridge Nigeria — Deployment Guide
 
-This guide describes the intended deployment of the FoodBridge monorepo using Supabase PostgreSQL, Render for the NestJS API, and Vercel for the React/Vite frontend.
+This document records the deployment configuration, deployment steps, production URLs, and issues resolved during the deployment of FoodBridge Nigeria.
 
-Production URLs have not yet been recorded here. Add the actual URLs after deployment and successful verification. Never commit secrets, database connection strings, JWT secrets, or access tokens.
+## 1. Production URLs
 
-## 1. Before deployment
+- **Frontend (Vercel):** https://foodbridge-nigeria.vercel.app
+- **Backend (Render):** https://foodbridge-nigeria.onrender.com
+- **Backend API (Render):** https://foodbridge-nigeria.onrender.com/api/v1
+- **GitHub Repository:** https://github.com/Tonio3779/foodbridge-nigeria
+- **Database:** Supabase PostgreSQL (FoodBridge project)
 
-Confirm that the application builds locally and automated tests pass:
+The backend is hosted on Render's free tier. The service may spin down after inactivity, and the first request after an idle period may experience a cold-start delay.
 
-```bash
-npm run test --workspace @foodbridge/api -- --runInBand
-npm run test:e2e --workspace @foodbridge/api -- --runInBand
-npm run build
-```
+## 2. Deployment Architecture
 
-The latest recorded local run completed with 25 unit tests and 4 E2E tests passing, and both API and frontend builds completing successfully.
+| Component      | Platform | Purpose                          |
+| -------------- | -------- | -------------------------------- |
+| React Frontend | Vercel   | Hosts the client application     |
+| NestJS API     | Render   | Hosts the REST API               |
+| PostgreSQL     | Supabase | Managed application database     |
+| Source Control | GitHub   | Repository and deployment source |
 
-Confirm that the FoodBridge Supabase project is separate from any other project database. Do not use the Library Management System database.
+The frontend communicates with the backend through the `VITE_API_URL` environment variable.
 
-## 2. Supabase PostgreSQL
+## 3. Backend Deployment — Render
 
-1. Open the Supabase project created specifically for FoodBridge Nigeria.
-2. Open database connection settings.
-3. Obtain the connection strings required by the application:
-   - `DATABASE_URL`: pooled connection string for the deployed API runtime.
-   - `DIRECT_URL`: direct connection string for Prisma migration operations, according to the Prisma configuration.
-4. Preserve the SSL parameters required by Supabase.
-5. Keep both values private.
+The NestJS backend is deployed on Render using the GitHub repository.
 
-## 3. Deploy the API to Render
+Production API URL:
 
-Create a new Render Web Service and connect:
+`https://foodbridge-nigeria.onrender.com/api/v1`
 
-`https://github.com/Tonio3779/foodbridge-nigeria`
+The following environment variables are configured in the Render service dashboard:
 
-Use the repository root as the Root Directory.
+- `DATABASE_URL` — Supabase database connection string.
+- `DIRECT_URL` — Supabase direct database connection string.
+- `JWT_SECRET` — Unique production JWT secret.
+- `FRONTEND_URL` — `https://foodbridge-nigeria.vercel.app`
 
-| Setting | Value |
-|---|---|
-| Root Directory | Repository root |
-| Runtime | Node |
-| Build Command | `npm install && npm run db:generate --workspace @foodbridge/api && npm run build --workspace @foodbridge/api` |
-| Start Command | `npm run db:deploy --workspace @foodbridge/api && npm run start --workspace @foodbridge/api` |
+The database values and JWT secret must be configured privately in Render. They should never be committed to GitHub.
 
-The start command applies committed Prisma migrations using `prisma migrate deploy` before starting the API. Do not use `prisma migrate dev` in production.
+After configuring the service, the `main` branch is deployed and the build and runtime logs are checked for successful compilation and database connectivity.
 
-### Render environment variables
+## 4. Frontend Deployment — Vercel
 
-| Variable | Value |
-|---|---|
-| `DATABASE_URL` | FoodBridge Supabase pooled connection string |
-| `DIRECT_URL` | FoodBridge Supabase direct connection string |
-| `JWT_SECRET` | Unique, strong production secret of at least 32 characters |
-| `JWT_EXPIRES_IN` | `1d`, unless deliberately changed |
-| `FRONTEND_URL` | Exact deployed Vercel frontend origin |
-| `NODE_ENV` | `production` |
+The React frontend is deployed on Vercel from the web application directory in the monorepo.
 
-Render supplies a `PORT` value to web services. The API should listen on the platform-provided port. Do not hard-code a production port unless the application configuration specifically requires it.
+The following environment variable is configured in Vercel:
 
-After deployment, record the actual Render service URL. The API base path is expected to end in `/api/v1`, for example:
+`VITE_API_URL=https://foodbridge-nigeria.onrender.com/api/v1`
 
-`https://YOUR-RENDER-SERVICE.onrender.com/api/v1`
+After deployment, the frontend is tested to confirm that it can communicate with the production API.
 
-Replace the example host with the actual service URL.
+### Client-Side Routing Configuration
 
-## 4. Deploy the frontend to Vercel
+The frontend uses client-side routes, including `/login`.
 
-Import the same GitHub repository into Vercel. Use the repository root as the project Root Directory.
+Initially, opening a nested route directly returned a Vercel 404 error.
 
-| Setting | Value |
-|---|---|
-| Framework Preset | Vite |
-| Root Directory | Repository root |
-| Install Command | `npm install` |
-| Build Command | `npm run build --workspace @foodbridge/web` |
-| Output Directory | `apps/web/dist` |
+This was resolved by adding `apps/web/vercel.json` with a rewrite configuration that sends application routes to the frontend entry point.
 
-Add this Vercel environment variable:
+The direct login route was subsequently tested successfully:
 
-| Variable | Value |
-|---|---|
-| `VITE_API_URL` | Actual Render API URL, including `/api/v1` |
+`https://foodbridge-nigeria.vercel.app/login`
 
-For example:
+## 5. Database Deployment — Supabase
 
-`https://YOUR-RENDER-SERVICE.onrender.com/api/v1`
+A separate Supabase PostgreSQL project was created for FoodBridge Nigeria.
 
-`VITE_API_URL` is compiled into the frontend at build time. Redeploy the frontend after changing it.
+This database is separate from the Library Management System database.
 
-After deployment, record the actual Vercel frontend origin, for example `https://your-project.vercel.app`.
+The API uses the FoodBridge database connection details through its environment variables. Prisma migrations are applied to prepare the database schema.
 
-## 5. Configure production CORS
+Database credentials and service secrets are stored privately and are not included in the repository.
 
-Return to Render and set:
+## 6. Deployment Issues Resolved
 
-`FRONTEND_URL=https://YOUR-VERCEL-PROJECT.vercel.app`
+### Issue 1: NestJS Build Output Configuration
 
-Use the exact frontend origin without an API path. If the API configuration supports multiple origins, configure only the trusted origins required by the project.
+The API build initially experienced an output-path issue involving the expected `dist/main` entry point.
 
-Redeploy or restart the API after changing the environment variable.
+The issue was resolved by correcting `apps/api/tsconfig.build.json`.
 
-## 6. Production database migrations
+The configuration was updated to:
 
-The Render start command runs:
+- Compile application source files from `src`.
+- Output compiled files into `dist`.
+- Disable incremental build output for the deployment build.
+- Exclude tests and non-runtime directories.
 
-```bash
-npm run db:deploy --workspace @foodbridge/api
-```
+The API subsequently built successfully.
 
-This applies migrations already committed to the repository. Confirm that the required migration folders are committed and that the deployed database is the FoodBridge database.
+### Issue 2: Vercel Nested-Route 404
 
-Do not run `prisma migrate dev` against production. Do not run the development seed command against production unless there is a deliberate, reviewed production seeding plan.
+Opening `/login` directly initially returned a Vercel 404 error.
 
-## 7. Post-deployment verification
+This happened because the deployment did not route the request back to the client-side application.
 
-Use production URLs and deliberately created test accounts. Do not expose passwords or tokens in screenshots or documentation.
+The issue was resolved by adding `apps/web/vercel.json` with a catch-all rewrite configuration.
 
-### API checks
+Direct navigation to the login route was tested successfully after redeployment.
 
-- Confirm the Render service reports a healthy/running state.
-- Review Render logs for database connection, migration, startup, and CORS errors.
-- Test an implemented API endpoint. A base route may return not-found if no root endpoint is defined.
+### Issue 3: Render Free-Tier Cold Starts
 
-### Frontend checks
+The backend uses Render's free tier.
 
-- Open the Vercel URL.
-- Confirm the login page loads.
-- Sign in with a deliberately created production test account.
-- Confirm the frontend communicates with the deployed API.
+After a period of inactivity, the service may spin down. The first request after inactivity may take longer while the service starts.
 
-### Critical workflow checks
+This is a hosting-tier limitation rather than a failure of the application workflow.
 
-- Verify organization visibility and Admin verification permissions.
-- Create a test donation.
-- Submit an NGO request and approve it as the donor.
-- Assign a volunteer and test pickup and delivery.
-- Complete the collection as the donor.
-- Verify the generated impact record as Admin.
-- Test Smart Rescue recommendations as Donor and Admin.
-- Confirm unauthenticated users and unauthorized roles are denied protected actions.
+## 7. Build and Test Verification
 
-Use test records and remove or clearly archive them after verification, according to the project's data-retention plan.
+The following checks passed during release verification:
 
-## 8. Update project links
+- Monorepo production build: `npm run build`.
+- Backend unit tests: 25 passed.
+- Backend E2E tests: 4 passed.
+- Total automated tests: 29 passed.
 
-After successful deployment, update `README.md` with the actual:
+The automated E2E tests currently verify Smart Rescue access control, including authorized donor and administrator access and rejection of unauthenticated or unauthorized requests.
 
-- GitHub repository URL
-- Vercel frontend URL
-- Render API URL
+The broader donation-to-impact workflow was additionally tested manually in production.
 
-Record the deployment date and deployment issues resolved for the capstone report.
+## 8. Production Regression Testing
 
-## 9. Troubleshooting
+The following production workflow was manually exercised successfully:
 
-### API cannot connect to PostgreSQL
+1. Administrator, donor, and NGO login.
+2. Donor creates a donation.
+3. NGO views the donation and submits a request.
+4. Donor reviews and approves the request.
+5. Administrator assigns a volunteer.
+6. Volunteer marks the collection as picked up.
+7. Volunteer marks the collection as delivered.
+8. Donor marks the collection as completed.
+9. Administrator verifies the generated impact record.
+10. Smart Rescue recommendations and scoring details load.
+11. Administrator updates the beneficiary estimate on a verified impact record.
 
-- Confirm `DATABASE_URL` and `DIRECT_URL` are from the FoodBridge Supabase project.
-- Confirm required SSL parameters are present.
-- Confirm the deployed API has the correct environment variables.
-- Check Supabase project status and Render logs.
+These results represent manual production regression testing. They are not a claim that every step above is covered by automated E2E tests.
 
-### Frontend loads but API requests fail
+## 9. Security and Release Checklist
 
-- Confirm `VITE_API_URL` points to the deployed API and includes `/api/v1`.
-- Confirm the API is running.
-- Confirm Render's `FRONTEND_URL` matches the deployed Vercel origin.
-- Rebuild and redeploy the frontend after changing `VITE_API_URL`.
+Before public or real-world operational use:
 
-### Prisma migration fails
+- [ ] Rotate temporary or seeded production account passwords.
+- [ ] Confirm that no `.env` files or credentials are committed to Git.
+- [ ] Confirm that production secrets are stored only in hosting provider environment settings.
+- [ ] Confirm that the frontend and backend URLs are current.
+- [ ] Review application logs and database access permissions.
+- [ ] Add current application screenshots to `docs/screenshots/`.
+- [ ] Re-run the build and test commands after material changes.
 
-- Confirm migration folders are committed.
-- Confirm `DIRECT_URL` points to the FoodBridge database and is reachable.
-- Review Render logs for the specific Prisma error.
-- Do not replace `prisma migrate deploy` with `prisma migrate dev` in production.
+## 10. Deployment Outcome
 
-### Frontend build output is not found
+The frontend and backend are deployed successfully.
 
-When the Vercel Root Directory is the repository root, confirm the Output Directory is `apps/web/dist`.
+Production login routes work, and the main donor-to-NGO-to-volunteer-to-impact workflow was manually regression-tested.
 
-## 10. Security checklist
+Smart Rescue recommendations were also confirmed to work in production.
 
-- [ ] Production `JWT_SECRET` is unique and not committed to Git.
-- [ ] Production database credentials are stored only in hosting environment settings.
-- [ ] Development seed accounts are not used as production accounts.
-- [ ] `VITE_API_URL` points to the production API.
-- [ ] API CORS allows only intended frontend origins.
-- [ ] Production migrations are applied with `prisma migrate deploy`.
-- [ ] No secrets, access tokens, or private client data appear in screenshots or documentation.
-- [ ] Backup and restore procedures are reviewed before real operational use.
+Remaining improvements include expanding automated E2E coverage across the complete role workflows, adding application screenshots to the repository, and completing the final capstone submission documentation.

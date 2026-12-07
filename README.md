@@ -1,93 +1,120 @@
 # FoodBridge Nigeria
 
-FoodBridge Nigeria is a full-stack food-rescue and redistribution platform connecting surplus-food donors with verified NGOs and food banks. The project focuses on Anambra State, Nigeria, and coordinates donations, collection volunteers, and verified impact reporting.
+FoodBridge Nigeria is a food-rescue and redistribution platform designed to help donors, verified NGOs, food banks, and volunteers coordinate surplus-food donations and track their community impact. The pilot focus is Anambra State, Nigeria.
 
-## Problem statement
+## Live Application
 
-Edible surplus food can go to waste while communities experience food insecurity. FoodBridge provides a shared workflow for publishing available food, requesting donations, coordinating collection and delivery, and recording verified redistribution impact.
+- **Frontend:** https://foodbridge-nigeria.vercel.app
+- **Backend (Render):** https://foodbridge-nigeria.onrender.com
+- **Backend API:** https://foodbridge-nigeria.onrender.com/api/v1
+- **GitHub Repository:** https://github.com/Tonio3779/foodbridge-nigeria
 
-## Core features
+> The backend is hosted on Render's free tier. After a period of inactivity, the service may spin down. The first request after inactivity may take longer while it starts.
 
-- Role-based access for Admin, Donor, NGO, and Volunteer users.
-- Organization registration and Admin verification or rejection.
-- Donors can publish available food donations and withdraw donations that are no longer available.
-- NGOs can request available donations; donors can approve or reject requests.
-- Admins and authorized donors can assign volunteers to collections.
-- Assigned volunteers update pickup and delivery progress; donors complete delivered collections.
-- Completed collections generate impact records. Admins verify records and can update beneficiary estimates later.
-- Donors and Admins can use Smart Rescue to view ranked recommendations for eligible, verified NGOs and food banks.
+## Key Features
 
-## Smart Rescue Engine
+- Role-based authentication for administrators, donors, and NGOs.
+- Donation creation and browsing.
+- NGO requests for available donations.
+- Donor review and approval of donation requests.
+- Collection coordination and volunteer assignment.
+- Collection status updates.
+- Impact records created after completed collections.
+- Administrator verification of impact records.
+- Verified impact summaries for redistributed food quantities and estimated beneficiaries.
+- Smart Rescue Recommendations to help donors compare eligible organizations for a donation.
 
-Smart Rescue is a transparent, deterministic, rules-based recommendation feature. It does not use machine learning and does not automatically allocate donations.
+## Smart Rescue Recommendations
 
-Only verified NGOs and food banks are eligible. Recommendations use three suitability dimensions:
+Smart Rescue is a transparent, rules-based recommendation feature that helps donors identify suitable verified NGOs and food banks for available donations.
 
-| Dimension | Maximum score | Basis |
-|---|---:|---|
-| Food category fit | 40 | Whether the organization accepts the donation category |
-| Collection capacity fit | 30 | Whether stated capacity and unit can accommodate the donation |
-| Location fit | 30 | City and state relationship |
+The suitability score is calculated out of 100 points:
 
-The service also returns an urgency label based on the applicable collection deadline and/or expiry date. Quantity comparisons are made only when units are compatible. Location scoring uses city and state information, not claimed GPS distance. Donors retain control and make approval decisions through the normal request workflow.
+- **Category Fit:** Up to 40 points.
+- **Capacity Fit:** Up to 30 points.
+- **Location Fit:** Up to 30 points.
 
-## Technology stack
+Urgency is displayed separately as LOW, MEDIUM, or HIGH. It is not part of the suitability score.
 
-- Frontend: React 18, TypeScript, Vite 6, Tailwind CSS, React Router
-- Backend: NestJS 10, TypeScript
-- Database: PostgreSQL hosted on Supabase
-- ORM and migrations: Prisma 6
-- Authentication: JWT
-- Testing: Jest and Supertest
+Quantity comparisons are made only when the donation unit and organization capacity unit match. Location suitability uses available city and state information rather than GPS distance.
 
-## Repository structure
+Smart Rescue is a deterministic, rules-based feature. It is not an AI/ML model and does not automatically allocate donations. Donors retain control over which requests to approve.
 
-```text
-foodbridge-nigeria/
-├── apps/
-│   ├── api/        # NestJS API, Prisma schema, migrations and seed
-│   └── web/        # React frontend
-├── docs/
-│   ├── 24-HOUR-CHECKLIST.md
-│   ├── API-QUICK-REFERENCE.md
-│   ├── ARCHITECTURE.md
-│   └── REQUIREMENTS.md
-├── package.json
-└── README.md
-```
+## User Roles
 
-## Prerequisites
+### Donor
 
-- Node.js 20 LTS or newer
-- npm 10 or newer
-- PostgreSQL database (the project is configured for Supabase PostgreSQL)
+- Create food donations.
+- View incoming requests.
+- Review and approve donation requests.
+- Confirm collection completion.
 
-## Local setup
+### NGO / Food Bank
 
-Run commands from the repository root.
+- Maintain organization profile information.
+- View available donations.
+- Submit donation requests.
+- Specify preferred food categories and collection capacity.
 
-### 1. Install dependencies
+### Volunteer
+
+- Carry out assigned collections.
+- Update pickup and delivery statuses.
+
+### Administrator
+
+- Manage organizations.
+- Verify organizations.
+- Assign volunteers.
+- Verify impact records.
+- Update beneficiary estimates on verified impact records.
+
+## Main Application Workflow
+
+1. A donor creates a food donation.
+2. An NGO or food bank views the donation and submits a request.
+3. The donor reviews and approves the request.
+4. An administrator assigns a volunteer.
+5. The volunteer marks the collection as picked up.
+6. The volunteer marks the collection as delivered.
+7. The donor marks the collection as completed.
+8. The system creates a pending impact record.
+9. An administrator verifies the impact record and records the estimated beneficiary count.
+
+## Technology Stack
+
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS.
+- **Backend:** NestJS, TypeScript.
+- **Database:** PostgreSQL (Supabase).
+- **ORM:** Prisma.
+- **Deployment:** Vercel (frontend), Render (backend).
+- **Testing:** Jest and Supertest.
+
+## Local Setup
+
+### Prerequisites
+
+- Node.js and npm.
+- PostgreSQL database.
+- Git.
+
+### 1. Clone the Repository
 
 ```bash
+git clone https://github.com/Tonio3779/foodbridge-nigeria.git
+cd foodbridge-nigeria
 npm install
 ```
 
-### 2. Configure the API
+### 2. Configure Environment Variables
 
-Create `apps/api/.env` using `apps/api/.env.example` as a guide:
+Create `apps/api/.env` and provide your own database credentials and JWT secret:
 
 ```env
-DATABASE_URL="your-supabase-pooled-or-connection-url"
-DIRECT_URL="your-supabase-direct-connection-url"
-JWT_SECRET="a-long-random-secret-of-at-least-32-characters"
-JWT_EXPIRES_IN="1d"
-PORT=4000
-FRONTEND_URL="http://localhost:5173"
+DATABASE_URL=your_database_connection_string
+DIRECT_URL=your_direct_database_connection_string
+JWT_SECRET=replace_with_a_long_random_secret
 ```
-
-Use the connection strings and SSL requirements shown in your Supabase dashboard. Keep credentials private. Do not commit `.env` files.
-
-### 3. Configure the frontend
 
 Create `apps/web/.env.local`:
 
@@ -95,109 +122,102 @@ Create `apps/web/.env.local`:
 VITE_API_URL=http://localhost:4000/api/v1
 ```
 
-### 4. Generate Prisma Client and apply development migrations
+Do not commit `.env` files or expose credentials publicly.
+
+### 3. Prepare the Database
+
+Generate the Prisma client:
 
 ```bash
-npm run db:generate
-npm run db:migrate -- --name init
+npm run prisma:generate --workspace @foodbridge/api
 ```
 
-If the database already has the project's migrations applied, generate the client and use the appropriate migration state rather than creating a duplicate initial migration.
+Apply the database migrations using the Prisma configuration and migration files in `apps/api/prisma`.
 
-### 5. Seed development data
-
-```bash
-npm run db:seed
-```
-
-The development seed creates sample Admin, Donor, and NGO accounts, organizations, and donation data. Current development-only accounts:
-
-| Account | Role |
-|---|---|
-| `admin@foodbridge.local` | ADMIN |
-| `donor@foodbridge.local` | DONOR |
-| `ngo@foodbridge.local` | NGO |
-
-The seeded password is `FoodBridge123!`. Change or remove these accounts before public deployment. Never use seeded credentials in production.
-
-### 6. Start the application
+### 4. Start the Application
 
 ```bash
 npm run dev
 ```
 
-- Frontend: `http://localhost:5173`
-- API base URL: `http://localhost:4000/api/v1`
+Local application addresses:
 
-### 7. Build for production
+- Frontend: http://localhost:5173
+- Backend API: http://localhost:4000/api/v1
 
-```bash
-npm run build
-```
+## Testing
 
-This runs the NestJS API build and the frontend TypeScript/Vite production build.
-
-## Main application workflow
-
-1. Users sign in according to their role.
-2. Organizations register; Admin reviews pending organizations and verifies or rejects them.
-3. Donors publish food donations.
-4. Verified NGOs browse eligible available donations and submit requests.
-5. Donors review requests and approve or reject them. Approval reserves the requested quantity and creates a collection.
-6. Admins or authorized donors assign an active volunteer.
-7. The assigned volunteer marks the donation as picked up and delivered.
-8. The donor marks the delivered collection as completed.
-9. The completed collection generates an impact record.
-10. Admin verifies the impact record and can later update the estimated beneficiary count.
-11. Donors can use Smart Rescue to view ranked recommendations for eligible verified organizations.
-
-## Automated testing
-
-Run API unit tests:
+### Backend Unit Tests
 
 ```bash
 npm run test --workspace @foodbridge/api -- --runInBand
 ```
 
-Run API end-to-end tests:
+### Backend End-to-End Tests
 
 ```bash
 npm run test:e2e --workspace @foodbridge/api -- --runInBand
 ```
 
-The current automated tests cover Smart Rescue scoring/service logic and Smart Rescue API access controls. The latest recorded local run completed with:
+### Production Build
 
-- 25 unit tests passed
-- 4 end-to-end tests passed
-- Production build completed successfully
+```bash
+npm run build
+```
 
-The E2E suite currently tests donor and Admin access to Smart Rescue recommendations, rejects unauthenticated access, and rejects NGO access. These results do not represent automated coverage of every application workflow.
+### Test Results
 
-The main donation-to-impact workflow and key role permissions have also been manually exercised in the local application. Keep screenshots and test notes as separate capstone evidence.
+At the time of this documentation update:
 
-## Documentation
+- Backend unit tests: **25 passed**.
+- Backend E2E tests: **4 passed**.
+- Total automated tests: **29 passed**.
+- Production build completed successfully.
 
-- `docs/ARCHITECTURE.md` — system architecture
-- `docs/API-QUICK-REFERENCE.md` — API quick reference
-- `docs/REQUIREMENTS.md` — project requirements
-- `docs/24-HOUR-CHECKLIST.md` — project checklist
-- `DEPLOYMENT.md` — production deployment guidance
+A manual production regression was also completed for the main donor, NGO, volunteer, and administrator workflow. This included donation creation, request approval, volunteer assignment, collection completion, impact verification, beneficiary-estimate updates, and Smart Rescue recommendations.
 
-## Production and operational considerations
+The automated E2E suite currently focuses on Smart Rescue authorization and access control. The broader donation-to-impact workflow was tested manually in the deployed application and should not be described as fully automated E2E coverage.
 
-FoodBridge is an academic MVP, not a certified food-safety or logistics system. Before public or operational use:
+## Screenshots
 
-- Review food-safety handling, expiry, transport, and regulatory procedures with qualified local partners.
-- Rotate development credentials and use strong production secrets.
-- Configure and test database backups and restore procedures.
-- Review organization-document upload and access controls before enabling private document storage.
-- Add or review audit logging, rate limiting, security headers, request logging, and monitoring.
-- Review cancellation, withdrawal, reservation-release, and collection status policies.
-- Decide whether notifications are required and implement/test the chosen delivery provider.
-- Test the deployed application using production-like accounts and data.
+Add current application screenshots to `docs/screenshots/`.
 
-## Project links
+Suggested screenshots:
 
-- GitHub repository: https://github.com/Tonio3779/foodbridge-nigeria
-- Live frontend: Add the deployed frontend URL after deployment.
-- Live API: Add the deployed API URL after deployment.
+| Filename              | Screenshot                      |
+| --------------------- | ------------------------------- |
+| `login.png`           | Login page                      |
+| `donor-dashboard.png` | Donor dashboard                 |
+| `donations.png`       | Donations page                  |
+| `smart-rescue.png`    | Smart Rescue recommendations    |
+| `collections.png`     | Collection workflow             |
+| `impact.png`          | Impact verification and summary |
+
+Example Markdown image reference:
+
+```markdown
+![Smart Rescue recommendations](docs/screenshots/smart-rescue.png)
+```
+
+The screenshot files must be added to the repository before these images can display.
+
+## Project Limitations
+
+- The pilot is focused on Anambra State.
+- Location suitability uses city and state information.
+- Smart Rescue provides recommendations only; it does not automatically allocate donations.
+- The platform coordinates food redistribution but does not independently certify food safety.
+- Donors and recipient organizations remain responsible for applicable food handling and safety requirements.
+- Automated E2E coverage can be expanded to cover the complete workflow across all roles.
+
+## Security Note
+
+Do not publish production passwords, database connection strings, JWT secrets, or other credentials in this repository or in screenshots.
+
+Rotate temporary or seeded production credentials before public launch and use secure account provisioning for real users.
+
+## Project Status
+
+The deployed MVP supports the core donation, request, collection, and impact-verification workflow, together with the Smart Rescue recommendation feature.
+
+The application has been deployed and manually tested in production. Automated test coverage is meaningful but does not yet cover every end-to-end role workflow.
