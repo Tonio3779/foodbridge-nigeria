@@ -27,7 +27,7 @@ The frontend communicates with the backend through the `VITE_API_URL` environmen
 
 The NestJS backend is deployed on Render using the GitHub repository.
 
-Production API URL:
+**Production API URL:**
 
 `https://foodbridge-nigeria.onrender.com/api/v1`
 
@@ -40,7 +40,17 @@ The following environment variables are configured in the Render service dashboa
 
 The database values and JWT secret must be configured privately in Render. They should never be committed to GitHub.
 
-After configuring the service, the `main` branch is deployed and the build and runtime logs are checked for successful compilation and database connectivity.
+**Render Build Command:**
+
+`npm install && npm run db:generate --workspace @foodbridge/api && npm run build --workspace @foodbridge/api`
+
+**Render Start Command:**
+
+`npm run db:deploy --workspace @foodbridge/api && npm run start --workspace @foodbridge/api`
+
+The build command installs dependencies, generates the Prisma client for the API workspace, and builds the NestJS application. The start command applies pending Prisma migrations before starting the API.
+
+After configuring the service, the `main` branch is deployed and the build and runtime logs are checked for successful compilation, migration execution, and database connectivity.
 
 ## 4. Frontend Deployment — Vercel
 
@@ -49,6 +59,12 @@ The React frontend is deployed on Vercel from the web application directory in t
 The following environment variable is configured in Vercel:
 
 `VITE_API_URL=https://foodbridge-nigeria.onrender.com/api/v1`
+
+The Vercel project uses these deployment settings:
+
+- **Install Command:** `npm install`
+- **Build Command:** `npm run build`
+- **Output Directory:** `dist`
 
 After deployment, the frontend is tested to confirm that it can communicate with the production API.
 
